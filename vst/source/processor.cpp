@@ -1,10 +1,10 @@
 //------------------------------------------------------------------------
-// Copyright(c) 2025 yzrilyzr.
+// Copyright(c) 2026 yzrilyzr.
 //------------------------------------------------------------------------
 
 #include "cids.h"
 #include "processor.h"
-#include "Mixer2.h"
+#include "Mixer.h"
 #include "base/source/fstreamer.h"
 #include "pluginterfaces/vst/ivstevents.h"
 #include "pluginterfaces/vst/ivstmidicontrollers.h"
@@ -26,9 +26,8 @@ namespace yzrilyzr_simplesynth_vst{
 // SimpleSynthProcessor
 //------------------------------------------------------------------------
 	SimpleSynthProcessor::SimpleSynthProcessor(){
-		//--- set the wanted controller for our processor
 		setControllerClass(kSimpleSynthControllerUID);
-		mixer=mksp<Mixer2>(256); // 初始化合成器
+		mixer=mksp<Mixer>(256);
 		mixer->setSampleRate(48000);
 	}
 
@@ -45,17 +44,15 @@ namespace yzrilyzr_simplesynth_vst{
 		addEventInput(STR16("MIDIEventIn"), 1);
 		return kResultOk;
 	}
+
 	//------------------------------------------------------------------------
 	tresult PLUGIN_API SimpleSynthProcessor::terminate(){
-		// Here the Plug-in will be de-instantiated, last possibility to remove some memory!
 		mixer->reset();
-		//---do not forget to call parent ------
 		return AudioEffect::terminate();
 	}
 
 	//------------------------------------------------------------------------
 	tresult PLUGIN_API SimpleSynthProcessor::setActive(TBool state){
-		//--- called when the Plug-in is enable/disable (On/Off) -----
 		tresult result=AudioEffect::setActive(state);
 		if(result != kResultOk){
 			return result;
@@ -67,6 +64,7 @@ namespace yzrilyzr_simplesynth_vst{
 		}
 		return kResultOk;
 	}
+
 	void SimpleSynthProcessor::processParameter(Vst::ProcessData & data){
 		if(data.inputParameterChanges){
 			int32 numParamsChanged=data.inputParameterChanges->getParameterCount();
@@ -76,15 +74,29 @@ namespace yzrilyzr_simplesynth_vst{
 					int32 sampleOffset;
 					int32 numPoints=paramQueue->getPointCount();
 					if(paramQueue->getPoint(numPoints - 1, sampleOffset, value) == kResultOk){
-						switch(paramQueue->getParameterId()){
+						ParamID id=paramQueue->getParameterId();
+
+						// 保存到成员变量
+						if(id == kParamSustain) paramSustain=value;
+						else if(id == kParamProgram) paramProgram=value;
+						else if(id == kParamExpression) paramExpression=value;
+						else if(id == kParamVolume) paramVolume=value;
+						else if(id == kParamLimiter) paramLimiter=value;
+						else if(id == kParamPan) paramPan=value;
+						else if(id == kParamChorus) paramChorus=value;
+						else if(id == kParamReverb) paramReverb=value;
+						else if(id == kParamPortamento) paramPortamento=value;
+						else if(id == kParamMod) paramMod=value;
+						else if(id == kParamPitchBend) paramPitchBend=value;
+						else if(id == kParamSoftPedal) paramSoftPedal=value;
+						else if(id == kParamSostenuto) paramSostenuto=value;
+						else if(id == kParamPhaser) paramPhaser=value;
+
+						// 原有逻辑
+						switch(id){
 							case kParamSustain:
 							{
 								mixer->sendInstantEvent(mkup < ChannelControl>(chID, MIDIFile::CC::SUSTAIN_SWITCH, value > 0.5?127:0));
-								break;
-							}
-							case kParamIsDrum:
-							{
-								chID=value > 0.5?9:0;
 								break;
 							}
 							case kParamLimiter:
@@ -94,7 +106,10 @@ namespace yzrilyzr_simplesynth_vst{
 							}
 							case kParamProgram:
 							{
-								mixer->sendInstantEvent(mkup < ProgramChange>(chID, static_cast<s_program_id>(std::round(value * 127.0))));
+								int pc=std::round(value * 128.0);
+								if(pc == 128)chID=9;
+								else chID=0;
+								mixer->sendInstantEvent(mkup < ProgramChange>(chID, static_cast<s_program_id>(pc)));
 								break;
 							}
 							case kParamExpression:
@@ -172,6 +187,7 @@ namespace yzrilyzr_simplesynth_vst{
 			}
 		}
 	}
+
 	void SimpleSynthProcessor::processEvent(Vst::ProcessData & data){
 		if(data.inputEvents){
 			for(int i=0; i < data.inputEvents->getEventCount(); ++i){
@@ -191,9 +207,9 @@ namespace yzrilyzr_simplesynth_vst{
 			}
 		}
 	}
+
 	//------------------------------------------------------------------------
 	tresult PLUGIN_API SimpleSynthProcessor::process(Vst::ProcessData & data){
-		//--- First : Read inputs parameter changes-----------
 		processParameter(data);
 		processEvent(data);
 		auto cbkSamples=data.numSamples;
@@ -202,9 +218,6 @@ namespace yzrilyzr_simplesynth_vst{
 			auto numChannels=bus.numChannels;
 			auto sampleRate=mixer->getSampleRate();
 			if(numChannels > 0 && numChannels <= mixer->getOutputChannelCount()){
-				if(mixer->getBufferSize() < cbkSamples){
-					mixer->setBufferSize(cbkSamples * 2);
-				}
 				mixer->setBufferLimit(cbkSamples);
 
 				if(!mixer->hasData()){
@@ -238,7 +251,7 @@ namespace yzrilyzr_simplesynth_vst{
 				if(data.symbolicSampleSize == kSample32){
 					for(Steinberg::int32 ch=0;ch < numChannels;ch++){
 						auto out=bus.channelBuffers32[ch];
-						memcpy(out, mixer->getOutput(ch), cbkSamples * size);						
+						memcpy(out, mixer->getOutput(ch), cbkSamples * size);
 					}
 				} else if(data.symbolicSampleSize == kSample64){
 					for(Steinberg::int32 ch=0;ch < numChannels;ch++){
@@ -248,7 +261,6 @@ namespace yzrilyzr_simplesynth_vst{
 							out[i]=(Sample64)mx[i];
 						}
 					}
-					
 				}
 			#endif
 			#ifdef DSP_DOUBLE_PRECISION
@@ -270,10 +282,9 @@ namespace yzrilyzr_simplesynth_vst{
 						fifoBuffer[ch].compact();
 					}
 				}
-			#endif // DSP_DOUBLE_PRECISION
+			#endif
 			}
 		}
-
 		return kResultOk;
 	}
 
@@ -281,34 +292,99 @@ namespace yzrilyzr_simplesynth_vst{
 	tresult PLUGIN_API SimpleSynthProcessor::setupProcessing(Vst::ProcessSetup & newSetup){
 		Steinberg::tresult result=AudioEffect::setupProcessing(newSetup);
 		if(result != Steinberg::kResultOk) return result;
+		mixer->setSynthMode(IMixer::MODE_THREAD_POOL, -1);
+		mixer->setBufferSize(newSetup.maxSamplesPerBlock);
 		mixer->setSampleRate(newSetup.sampleRate);
-		mixer->reset();
 		return Steinberg::kResultOk;
 	}
 
 	//------------------------------------------------------------------------
 	tresult PLUGIN_API SimpleSynthProcessor::canProcessSampleSize(int32 symbolicSampleSize){
+	#ifdef DSP_SINGLE_PRECISION
 		if(symbolicSampleSize == Vst::kSample32)
 			return kResultTrue;
+	#endif
+	#ifdef DSP_DOUBLE_PRECISION
 		if(symbolicSampleSize == Vst::kSample64)
 			return kResultTrue;
+	#endif
 		return kResultFalse;
 	}
 
 	//------------------------------------------------------------------------
 	tresult PLUGIN_API SimpleSynthProcessor::setState(IBStream * state){
-		// called when we load a preset, the model has to be reloaded
+		if(!state)
+			return kInvalidArgument;
+
 		IBStreamer streamer(state, kLittleEndian);
 		mixer->reset();
+
+		// 读取参数
+		streamer.readFloat(paramSustain);
+		streamer.readFloat(paramProgram);
+		streamer.readFloat(paramExpression);
+		streamer.readFloat(paramVolume);
+		streamer.readFloat(paramLimiter);
+		streamer.readFloat(paramPan);
+		streamer.readFloat(paramChorus);
+		streamer.readFloat(paramReverb);
+		streamer.readFloat(paramPortamento);
+		streamer.readFloat(paramMod);
+		streamer.readFloat(paramPitchBend);
+		streamer.readFloat(paramSoftPedal);
+		streamer.readFloat(paramSostenuto);
+		streamer.readFloat(paramPhaser);
+
+		// 应用参数
+		chID=std::round(paramProgram * 128.0)==128?9:0;
+		mixer->setUseLimiter(paramLimiter > 0.5f);
+
+		mixer->sendInstantEvent(mkup<ChannelControl>(chID, MIDIFile::CC::SUSTAIN_SWITCH, paramSustain > 0.5f?127:0));
+		mixer->sendInstantEvent(mkup<ProgramChange>(chID, static_cast<s_program_id>(round(paramProgram * 127))));
+		mixer->sendInstantEvent(mkup<ChannelControl>(chID, MIDIFile::CC::EXPRESSION, static_cast<uint8_t>(paramExpression * 127)));
+		mixer->sendInstantEvent(mkup<ChannelControl>(chID, MIDIFile::CC::VOLUME, static_cast<uint8_t>(paramVolume * 127)));
+		mixer->sendInstantEvent(mkup<ChannelControl>(chID, MIDIFile::CC::PAN, static_cast<uint8_t>(paramPan * 127)));
+		mixer->sendInstantEvent(mkup<ChannelControl>(chID, MIDIFile::CC::MODULATION, static_cast<uint8_t>(paramMod * 127)));
+		mixer->sendInstantEvent(mkup<ChannelPitchBend>(chID, paramPitchBend - 0.5f));
+		mixer->sendInstantEvent(mkup<ChannelControl>(chID, MIDIFile::CC::SOFT_PEDAL_SWITCH, paramSoftPedal > 0.5f?127:0));
+		mixer->sendInstantEvent(mkup<ChannelControl>(chID, MIDIFile::CC::SOSTENUTO_SWITCH, paramSostenuto > 0.5f?127:0));
+
+		for(u_index i=0; i < mixer->getOutputChannelCount(); i++){
+			mixer->getMIDIChannel(chID)->getChorus(i).wetRatio=paramChorus;
+			mixer->getMIDIChannel(chID)->getReverb(i).wetRatio=paramReverb;
+			mixer->getMIDIChannel(chID)->getPhaser(i).wetRatio=paramPhaser;
+		}
+
+		if(paramPortamento == 0){
+			mixer->sendInstantEvent(mkup<ChannelControl>(chID, MIDIFile::CC::PORTAMENTO_SWITCH, 0));
+		} else{
+			mixer->sendInstantEvent(mkup<ChannelControl>(chID, MIDIFile::CC::PORTAMENTO_SWITCH, 127));
+			mixer->sendInstantEvent(mkup<ChannelControl>(chID, MIDIFile::CC::PORTAMENTO_TIME, static_cast<uint8_t>(paramPortamento * 127)));
+		}
+
 		return kResultOk;
 	}
 
 	//------------------------------------------------------------------------
 	tresult PLUGIN_API SimpleSynthProcessor::getState(IBStream * state){
-		// here we need to save the model
 		IBStreamer streamer(state, kLittleEndian);
+
+		streamer.writeFloat(paramSustain);
+		streamer.writeFloat(paramProgram);
+		streamer.writeFloat(paramExpression);
+		streamer.writeFloat(paramVolume);
+		streamer.writeFloat(paramLimiter);
+		streamer.writeFloat(paramPan);
+		streamer.writeFloat(paramChorus);
+		streamer.writeFloat(paramReverb);
+		streamer.writeFloat(paramPortamento);
+		streamer.writeFloat(paramMod);
+		streamer.writeFloat(paramPitchBend);
+		streamer.writeFloat(paramSoftPedal);
+		streamer.writeFloat(paramSostenuto);
+		streamer.writeFloat(paramPhaser);
 
 		return kResultOk;
 	}
-	//------------------------------------------------------------------------
+//------------------------------------------------------------------------
 } // namespace yzrilyzr_simplesynth_vst

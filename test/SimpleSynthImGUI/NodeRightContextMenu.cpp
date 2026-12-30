@@ -137,7 +137,7 @@ void CurrentProjectContext::ShowContextMenu(){
 	}
 	if(hasNodeSelection){
 		if(ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_D)){
-			System::out.println("aa");
+			System::out->println("aa");
 			computeSelectedNodes();
 			duplicateSelected();
 		}

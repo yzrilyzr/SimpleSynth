@@ -13,11 +13,12 @@ void pianoRenderFunc(CurrentProjectContext & ctx, ProjectObject & obj){
 	u_sp<PianoSrc> paramRegPtr=spsc<PianoSrc, ClassRegister>(obj.paramRegPtr);
 	PianoSoundBoardParameters & sb=paramRegPtr->soundboardParameters;
 	ImGui::Text("Soundboard");
-	static double FREQ_MIN=10, FREQ_MAX=20000;
+	static u_sample FREQ_MIN=10, FREQ_MAX=20000;
+	static u_sample C_MIN=0, C_MAX=100;
 	bool c=false;
 	ImGui::PushItemWidth(200);
-	c=ImGui::SliderScalar("ReverbLP", ImGuiDataType_Sample, &sb.c1, &FREQ_MIN, &FREQ_MAX) || c;
-	c=ImGui::SliderScalar("ReverbHP", ImGuiDataType_Sample, &sb.c3, &FREQ_MIN, &FREQ_MAX) || c;
+	c=ImGui::SliderScalar("ReverbLP", ImGuiDataType_Sample, &sb.c1, &C_MIN, &C_MAX) || c;
+	c=ImGui::SliderScalar("ReverbHP", ImGuiDataType_Sample, &sb.c3, &C_MIN, &C_MAX) || c;
 	c=ImGui::SliderScalar("LOW", ImGuiDataType_Sample, &sb.eq1, &FREQ_MIN, &FREQ_MAX) || c;
 	c=ImGui::SliderScalar("MID", ImGuiDataType_Sample, &sb.eq2, &FREQ_MIN, &FREQ_MAX) || c;
 	c=ImGui::SliderScalar("HIGH", ImGuiDataType_Sample, &sb.eq3, &FREQ_MIN, &FREQ_MAX) || c;

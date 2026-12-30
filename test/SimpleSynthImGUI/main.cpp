@@ -1,7 +1,8 @@
 ﻿#define SDL_MAIN_HANDLED
 #define IMGUI_ENABLE_FREETYPE
 #include "ImGuiFileDialog.h"
-#include "Mixer2.h"
+#include "SimpleSynthHTTP.h"
+#include "Mixer.h"
 #include "SDL.h"
 #include "SynthUtil.h"
 #include "backends/imgui_impl_opengl3.h"
@@ -32,7 +33,7 @@
 #endif
 
 #pragma comment(lib,"winmm.lib")
-#if defined(_WIN32) && defined (_DEBUG)
+#if defined(_WIN32) && defined (U_DEBUG)
 #endif
 #include "MenuRegister.hpp"
 #include "RegisterAllModules.h"
@@ -46,6 +47,7 @@ using namespace yzrilyzr_simplesynth;
 using namespace yzrilyzr_util;
 using namespace yzrilyzr_lang;
 using namespace yzrilyzr_io;
+using namespace yzrilyzr_dsp;
 
 int floatBufferLen=256;
 IMixer * mixer;
@@ -54,6 +56,10 @@ HMIDIIN hMidiIn;
 MIDIHDR midiHdr;
 #define SYSEX_BUFFER_SIZE 1024
 BYTE sysexBuffer[SYSEX_BUFFER_SIZE]={0};
+
+RingBufferSample fftRbfL(8192);
+RingBufferSample fftRbfR(8192);
+std::mutex fftMutex;
 
 MenuRegister allNoteProcessor;
 MenuRegister allDSP;
@@ -133,6 +139,8 @@ void closeAndExit(){
 
 void fill_audio_pcm(void * userdata, Uint8 * stream, int len){
 	mixer->awaitMix();
+	fftRbfL.write(mixer->getOutput(0), 0, mixer->getBufferSize());
+	fftRbfR.write(mixer->getOutput(1), 0, mixer->getBufferSize());
 	for(uint32_t sample=0, j=0, buf=mixer->getBufferSize(), chc=mixer->getOutputChannelCount(); sample < buf; sample++){
 		for(uint32_t ch=0; ch < chc; ch++){
 			double f1=mixer->getOutput(ch)[sample];
@@ -222,13 +230,16 @@ int main(int argc, char * argv[]){
 		return -1;
 	}
 	cpuLoadHistory.ensureCapacity((u_index)512);
-	mixer=new Mixer2(floatBufferLen);
-	mixer->setSynthMode(Mixer2::MODE_THREAD_POOL, -1);
+	mixer=new Mixer(floatBufferLen);
+	mixer->setSynthMode(Mixer::MODE_THREAD_POOL, -1);
 	mixer->setSampleRate(ctx.sampleRate);
 	u_sp<SimpleMIDIInstrument> simple=mksp<SimpleMIDIInstrument>();
 	u_sp <ReplaceableInstrument> rin=mksp<ReplaceableInstrument>(simple);
 	mixer->getGlobalConfig().setInstrumentProvider(rin);
 	ctx.setMixer(mixer);
+
+	//SimpleSynthHTTP::start(mixer);
+
 	SDL_AudioSpec spec;
 	spec.freq=ctx.sampleRate;
 	spec.format=AUDIO_S32SYS;

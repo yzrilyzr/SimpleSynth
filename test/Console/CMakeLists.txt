@@ -17,4 +17,5 @@ target_link_libraries(${PROJECT_NAME} PRIVATE yzrutil SimpleDSP SimpleSynth "${S
 
 if(WIN32)
   target_sources(${PROJECT_NAME} PRIVATE win32res.rc)
+  target_link_libraries(${PROJECT_NAME} PRIVATE ws2_32 shlwapi avrt winmm ksuser)
 endif(WIN32)

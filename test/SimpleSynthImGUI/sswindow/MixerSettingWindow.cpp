@@ -8,6 +8,7 @@
 #include "dsp/Chorus.h"
 #include "dsp/Freeverb.h"
 #include "dsp/RMSCompute.h"
+#include "dsp/Limiter.h"
 #include "tuning/EqualTemperament.h"
 #include "tuning/JustIntonation.h"
 #include "tuning/Kirnberger.h"
@@ -17,7 +18,7 @@
 #include "tuning/Vallotti.h"
 #include "tuning/Werckmeister.h"
 #include "tuning/Young.h"
-#include "Mixer2.h"
+#include "Mixer.h"
 using namespace yzrilyzr_simplesynth;
 using namespace yzrilyzr_dsp;
 using namespace yzrilyzr_array;
@@ -30,9 +31,24 @@ void mixerSettingWindow(CurrentProjectContext & ctx){
 	ImGui::PlotLines(ctx.LANG.getc("window.mixer.process_time"), cpuLoadHistory.getBuffer(),cpuLoadHistory.capacity(), 0, "", 0.0f, mixer.getProcessStandardTime(), ImVec2(cpuLoadHistory.capacity(), 80.0f));
 	ImGui::ProgressBar(mixer.getProcessTime() / mixer.getProcessStandardTime());
 	static bool limiter=true;
-	ImGui::Checkbox(ctx.LANG.getc("window.mixer.proc_block_mode"), &(static_cast<Mixer2&>(mixer)).procBlockMode);
+	ImGui::Checkbox(ctx.LANG.getc("window.mixer.proc_block_mode"), &(static_cast<Mixer&>(mixer)).procBlockMode);
 	ImGui::Checkbox(ctx.LANG.getc("window.mixer.limiter"), &limiter);
 	mixer.setUseLimiter(limiter);
+	if(limiter){
+		Mixer &mx=(Mixer &)mixer;
+		ImGui::Text(ctx.LANG.getc("window.mixer.limiter.master"));
+		for(size_t i=0; i < 2; i++){
+			ImGui::ProgressBar(mx.masterLimiter[i]->gain,ImVec2(-1,10), nullptr);
+		}		
+		ImGui::Text(ctx.LANG.getc("window.mixer.limiter.nondrumset"));
+		for(size_t i=0; i < 2; i++){
+			ImGui::ProgressBar(mx.nonDrumSetLimiter[i]->gain,ImVec2(-1,10), nullptr);
+		}
+		ImGui::Text(ctx.LANG.getc("window.mixer.limiter.drumset"));
+		for(size_t i=0; i < 2; i++){
+			ImGui::ProgressBar(mx.drumSetLimiter[i]->gain,ImVec2(-1,10),nullptr);
+		}		
+	}
 	if(ImGui::Button(ctx.LANG.getc("window.mixer.reset"))){
 		mixer.reset();
 	}
@@ -63,7 +79,7 @@ void mixerSettingWindow(CurrentProjectContext & ctx){
 		else if(tuningType == 7)t=mksp<Young>();
 		mixer.getGlobalConfig().setNoteTuning(t);
 		for(auto channel : mixer.getAllChannels()){
-			auto event=mkup < TuningChange>(t);
+			auto event=mkup <TuningChange>(t);
 			event->channelID=channel->getChannelID();
 			event->groupName=channel->getGroupName();
 			mixer.sendInstantEvent(std::move(event));

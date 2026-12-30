@@ -1,63 +1,39 @@
 #pragma once
-#include "SimpleSynth.h"
+
 #include "interface/NoteTuning.h"
 
-namespace yzrilyzr_simplesynth{
-	// Young律 - 由Thomas Young设计的Well-Tempered律
-	ECLASS(Young, public NoteTuning){
-	private:
-		// Young律的12个音级比率
-	static constexpr double ratios[12]={
-		1.0,           // C
-		1.059463,      // C#/Db
-		1.122462,      // D
-		1.189207,      // D#/Eb
-		1.259921,      // E
-		1.334840,      // F
-		1.414213,      // F#/Gb
-		1.498307,      // G
-		1.587401,      // G#/Ab
-		1.681793,      // A
-		1.781797,      // A#/Bb
-		1.887749       // B
-	};
-	public:
-	u_freq getFrequency(s_note_id id) override{
-		int octave=static_cast<int>(id) / 12;
-		int degree=static_cast<int>(id) % 12;
-		if(degree < 0) degree+=12;
+namespace yzrilyzr_simplesynth {
 
-		return baseFreq * pow(2.0, octave) * ratios[degree];
-	}
+// Young律 - Thomas Young
+ECLASS(Young, public NoteTuning) {
+   private:
+    u_freq baseFreq;
 
-	s_note_id getIDByFrequency(u_freq frequency) override{
-		double relative=frequency / baseFreq;
-		if(relative <= 0) return 0;
+    // Thomas Young 律的近似比率
+    static constexpr double ratios[12] = {
+        1.000000,  // C
+        1.055800,  // C#/Db
+        1.119850,  // D
+        1.187830,  // D#/Eb
+        1.254040,  // E
+        1.334840,  // F
+        1.407920,  // F#/Gb
+        1.496660,  // G
+        1.583800,  // G#/Ab
+        1.675000,  // A
+        1.781797,  // A#/Bb
+        1.881400   // B
+    };
 
-		int octave=static_cast<int>(log2(relative));
-		double withinOctave=relative / pow(2.0, octave);
+   public:
+    Young();
+    explicit Young(u_freq baseFreq);
 
-		// 找到最接近的音级
-		double minDiff=1e9;
-		int bestDegree=0;
-		for(u_index i=0; i < 12; i++){
-			double diff=fabs(withinOctave - ratios[i]);
-			if(diff < minDiff){
-				minDiff=diff;
-				bestDegree=i;
-			}
-		}
+    u_sp<NoteTuning> newInstance() const override;
+    void setMasterTuning(u_freq frequencyA4) override;
 
-		return octave * 12 + bestDegree;
-	}
+   protected:
+    void generateNoteFrequencyTable() override;
+};
 
-	Young(){
-		setBaseFreqByA(440.0); // 默认A4=440Hz
-	}
-
-	void setBaseFreqByA(u_freq frequency) override{
-		// A4对应音符ID 69
-		setBaseFreq(frequency / (pow(2.0, 5) * ratios[9]));
-	}
-	};
-}
+}  // namespace yzrilyzr_simplesynth

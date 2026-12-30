@@ -1,5 +1,5 @@
 ﻿#define SDL_MAIN_HANDLED
-#include "Mixer2.h"
+#include "Mixer.h"
 #include "SDL.h"
 #include "SynthUtil.h" 
 #include "instrument/SimpleMIDIInstrument.h"
@@ -18,7 +18,7 @@ using namespace yzrilyzr_io;
 using namespace yzrilyzr_array;
 using namespace yzrilyzr_dsp;
 
-u_sp<Mixer2> mixer2=nullptr;
+u_sp<Mixer> mixer=nullptr;
 
 enum Scale{
 	Rest=0, C8=108, B7=107, A7s=106, A7=105, G7s=104, G7=103, F7s=102, F7=101, E7=100,
@@ -80,7 +80,7 @@ void playData(){
 		0, M6, 300, H3, 700, H2, 0, H1, M6, 700, 300, H3, H2, 700, 300, 0, H1, M6, 300, 700, H1, H1, _, _, _, _, _, _, _,
 	};
 
-	//SynthUtil::sendMIDIBytes(mixer2.get(), 0xc0, 0x05, volume, "midi");
+	//SynthUtil::sendMIDIBytes(Mixer.get(), 0xc0, 0x05, volume, "midi");
 	for(auto i : wind){
 		if(i == 0){ sleep=175;continue; }
 		if(i == 700){ Thread::sleep(175);continue; }
@@ -91,17 +91,17 @@ void playData(){
 		}
 		// if (i == 900) volume += 100;
 		voice=(volume << 16) + ((i) << 8) + 0x90;
-		SynthUtil::sendMIDIBytes(mixer2.get(), 0x90, i, volume, "midi");
-		System::out.println(voice);
+		SynthUtil::sendMIDIBytes(mixer.get(), 0x90, i, volume, "midi");
+		System::out->println(voice);
 		Thread::sleep(sleep);
 	}
 }
 
 void fill_audio_pcm2(void * userdata, Uint8 * stream, int len){
-	mixer2->awaitMix();
-	for(uint32_t sample=0, j=0, chc=mixer2->getOutputChannelCount(), buf=mixer2->getBufferSize(); sample < buf; sample++){
+	mixer->awaitMix();
+	for(uint32_t sample=0, j=0, chc=mixer->getOutputChannelCount(), buf=mixer->getBufferSize(); sample < buf; sample++){
 		for(u_index ch=0; ch < chc; ch++){
-			double f1=mixer2->getOutput(ch)[sample];
+			double f1=mixer->getOutput(ch)[sample];
 			f1=Util::clamp(f1, -1.0, 1.0);
 			int32_t c1=(int32_t)(f1 * Integer_MAX_VALUE);
 			stream[j++]=(Uint8)(c1 & 0xff);
@@ -110,82 +110,22 @@ void fill_audio_pcm2(void * userdata, Uint8 * stream, int len){
 			stream[j++]=(Uint8)((c1 >> 24) & 0xff);
 		}
 	}
-	mixer2->asyncMix();
+	mixer->asyncMix();
 }
 
 int main(int argc, char * argv[]){
 	DT dt;
-	SampleArray output1(256 * 1000);
-	SampleArray output2(256 * 1000);
-	u_sample * outputs1=output1.data();
-	u_sample * outputs2=output2.data();
-	IIR iir;
-	IIRUtil::RBJ_biquad(iir, RBJParams{HIGHPASS, 3000, 44100, 0.7, 0});
-	for(size_t ii=0; ii < 100; ii++){
-		Arrays::fill(output1, (u_sample)0);
-		Arrays::fill(output2, (u_sample)0);
-		System::out.print("Test per sample");
-		dt.getAndSetDeltaTime();
-		for(size_t i=0, j=output1.length; i < j; i++){
-			outputs1[i]=iir.procDsp(outputs1[i]);
-		}
-		System::out.println(dt.getAndSetDeltaTime());
-		System::out.print("Test block: ");
-		dt.getAndSetDeltaTime();
-		for(size_t i=0, j=output1.length; i < j; i+=256){
-			iir.procBlock(outputs1, outputs1, 256);
-		}
-		System::out.println(dt.getAndSetDeltaTime());
-		System::out.println();
-	}
-	//NoteProcPtr sw=mksp<SineWave>();
-	//NoteProcPtr sw2=mksp<SineWave>();
-	//NoteProcPtr mul=mksp<AmpMultiplier>(sw, sw2);
-	//Array<Note> note(256 * 1000);
-	//Note * notes=note.data();
-	//SampleArray output1(note.length);
-	//SampleArray output2(note.length);
-	//u_sample * outputs1=output1.data();
-	//u_sample * outputs2=output2.data();
-	//int ph=0;
-	//for(size_t ii=0; ii < 100; ii++){
-	//	for(size_t i=0, j=note.length; i < j; i++){
-	//		note[i].uniqueID=0;
-	//		note[i].id=40;
-	//		note[i].freqSynth=400;
-	//		note[i].velocitySynth=1;
-	//		note[i].phaseSynth=ph;
-	//		ph++;
-	//	}
-	//	Arrays::fill(output1, (u_sample)0);
-	//	Arrays::fill(output2, (u_sample)0);
-	//	System::out.print("Test per sample");
-	//	dt.getAndSetDeltaTime();
-	//	for(size_t i=0, j=note.length; i < j; i++){
-	//		outputs1[i]=mul->getAmp(notes[i]);
-	//	}
-	//	System::out.println(dt.getAndSetDeltaTime());
-
-	//	System::out.print("Test block: ");
-	//	dt.getAndSetDeltaTime();
-	//	for(size_t i=0, j=note.length; i < j; i+=256){
-	//		mul->getAmpBlock(notes + i, outputs2 + i, 256);
-	//	}
-	//	System::out.println(dt.getAndSetDeltaTime());
-	//	System::out.println();
-	//	//System::out.println(Arrays::equals(output1, output2));
-	//}
 	if(SDL_Init(SDL_INIT_AUDIO) != 0){
 		fprintf(stderr, "Could not initialize SDL - %s\n", SDL_GetError());
 		return -1;
 	}
 	int floatBufferLen=256;
-	mixer2=mksp<Mixer2>(floatBufferLen);
-	mixer2->setSynthMode(IMixer::MODE_THREAD_POOL, -1);
-	mixer2->setSampleRate(48000);
-	mixer2->setUseLimiter(true);
+	mixer=mksp<Mixer>(floatBufferLen);
+	mixer->setSynthMode(IMixer::MODE_THREAD_POOL, -1);
+	mixer->setSampleRate(48000);
+	mixer->setUseLimiter(true);
 	u_sp<SimpleMIDIInstrument> simple=mksp<SimpleMIDIInstrument>();
-	mixer2->getGlobalConfig().setInstrumentProvider(simple);
+	mixer->getGlobalConfig().setInstrumentProvider(simple);
 	SDL_AudioSpec spec;
 	spec.freq=48000;
 	spec.format=AUDIO_S32SYS;

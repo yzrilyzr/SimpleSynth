@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------
-// Copyright(c) 2025 yzrilyzr.
+// Copyright(c) 2026 yzrilyzr.
 //------------------------------------------------------------------------
 
 #include "processor.h"
@@ -8,9 +8,9 @@
 #include "version.h"
 
 #include "public.sdk/source/main/pluginfactory.h"
-#ifdef _DEBUG
+#ifdef U_DEBUG
 #define stringPluginName "SimpleSynth_Debug"
-#else // _DEBUG
+#else // U_DEBUG
 #define stringPluginName "SimpleSynth"
 #endif
 

@@ -93,7 +93,7 @@ void eqWindow(CurrentProjectContext & ctx){
 				dsp.add(s->iir);
 			}
 		} catch(std::exception & e){
-			System::err.println(e.what());
+			System::err->println(e.what());
 		}
 		dsp.init(test_sampleRate);
 		dsp.resetMemory();

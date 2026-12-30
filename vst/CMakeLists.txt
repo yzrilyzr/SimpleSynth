@@ -7,15 +7,22 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET 10.13 CACHE STRING "")
 
 project(SimpleSynthVST VERSION 1.0.0.0 DESCRIPTION "SimpleSynth VST 3 Plug-in")
 
+add_compile_definitions(NTDDI_VERSION=0x0A000003)
+
 # 配置VST 3 SDK路径
 set(VST3_SDK_PATH "${REFERENCE_DIR}/VST_SDK/vst3sdk")
 if(NOT EXISTS ${VST3_SDK_PATH})
     message(FATAL_ERROR "VST3 SDK not found at ${VST3_SDK_PATH}")
 endif()
 
-add_subdirectory(${VST3_SDK_PATH} ${PROJECT_BINARY_DIR}/vst3sdk)
-
-smtg_enable_vst3_sdk()
+# Only add the VST3 SDK once per build tree. SimpleWavetableSynth also uses it;
+# adding it twice would create duplicate targets (sdk, vstgui, validator, ...).
+if(NOT TARGET sdk)
+    add_subdirectory(${VST3_SDK_PATH} ${PROJECT_BINARY_DIR}/vst3sdk)
+    smtg_enable_vst3_sdk()
+else()
+    smtg_enable_vst3_sdk()
+endif()
 
 # 源文件
 file(GLOB_RECURSE PLUGIN_SRC "*.h" "*.cpp")
@@ -40,10 +47,6 @@ file(GLOB_RECURSE SIMPLESYNTH_SRC
 
 smtg_add_vst3plugin(${PROJECT_NAME}  ${PLUGIN_SRC} ${YZRUTIL_SRC} ${SIMPLEDSP_SRC} ${SIMPLESYNTH_SRC})
 
-if(CMAKE_BUILD_TYPE STREQUAL "Release")
-    message("USE O3")
-    target_compile_options(${PROJECT_NAME} PRIVATE -O3)
-endif()
 
 # 链接SimpleSynth核心库
 target_link_libraries(${PROJECT_NAME} PRIVATE sdk)

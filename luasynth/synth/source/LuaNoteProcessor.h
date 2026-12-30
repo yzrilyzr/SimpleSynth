@@ -1,49 +1,59 @@
 #pragma once
-#include "yzrutil.h"
+#include <mutex>
+
 #include "SimpleSynth.h"
+#include "events/NoteData.hpp"
 #include "interface/NoteProcessor.h"
 #include "lua.hpp"
+#include "yzrutil.h"
 
-namespace yzrilyzr_simplesynth{
-    class Note;
-    class ChannelConfig;
+namespace yzrilyzr_simplesynth {
+class Note;
+class ChannelConfig;
 
-    ECLASS(LuaNoteProcessor, public NoteProcessor){
-        private:
-        yzrilyzr_lang::String script_;
-        lua_State * L;
-        bool luaInitialized;
+EBCLASS(LuaNoteData) {
+   public:
+    lua_State* L = nullptr;
+    bool luaInitialized = false;
+    yzrilyzr_lang::String script = nullptr;
 
-        // Lua函数引用
-        int luaInitRef;
-        int luaGetAmpRef;
-        int luaPostProcessRef;
-        int luaNoMoreDataRef;
-        int luaNoteOnRef;
-        int luaNoteOffRef;
-        int luaCCRef;
+    // Lua函数引用
+    int luaInitRef = LUA_NOREF;
+    int luaGetAmpRef = LUA_NOREF;
+    int luaPostProcessRef = LUA_NOREF;
+    int luaNoMoreDataRef = LUA_NOREF;
+    int luaNoteOnRef = LUA_NOREF;
+    int luaNoteOffRef = LUA_NOREF;
+    int luaCCRef = LUA_NOREF;
+    LuaNoteData();
+    ~LuaNoteData();
 
-        void initializeLua();
-        void registerLuaAPI();
-        bool loadLuaScript();
-        void cleanupLua();
+    void registerLuaAPI();
+    void loadLuaScript();
+};
 
-        public:
-        LuaNoteProcessor(const yzrilyzr_lang::String & script);
-        ~LuaNoteProcessor() override;
+ECLASS(LuaNoteProcessor, public NoteProcessor, NoteData<LuaNoteData>) {
+   private:
+    yzrilyzr_lang::String script_;
+    LuaNoteData globalData;
+    mutable std::mutex globalCopyLock;
 
-        void init(ChannelConfig & cfg) override;
-        u_sample getAmp(const Note & note) override;
-        void postProcess(u_sample * input, u_index length) override;
-        bool noMoreData(const Note & note) const override;
-        void cc(ChannelConfig & cfg, ChannelControl & cc) override;
-        void noteOn(ChannelConfig & cfg, s_note_id_i id, s_note_vel vel) override;
-        void noteOff(ChannelConfig & cfg, s_note_id_i id, s_note_vel vel) override;
-        NoteProcPtr clone() override;
+   public:
+    LuaNoteProcessor();
+    LuaNoteProcessor(const yzrilyzr_lang::String& script);
+    ~LuaNoteProcessor();
 
-        // Lua绑定辅助方法
-        void pushNoteToLua(const Note & note)const;
-        void pushChannelConfigToLua(ChannelConfig & cfg);
-        void pushChannelControlToLua(ChannelControl & cc);
-    };
-}
+    void init(ChannelConfig & cfg) override;
+    u_sample getAmp(const Note& note) const override;
+    void postProcess(u_sample * input, u_index length) override;
+    bool noMoreData(const Note& note) const override;
+    void cc(ChannelConfig & cfg, ChannelControl & cc) override;
+    void noteOn(ChannelConfig & cfg, s_note_id id, s_note_vel vel) override;
+    void noteOff(ChannelConfig & cfg, s_note_id id, s_note_vel vel) override;
+    NoteProcPtr clone() const override;
+
+    void setScript(const yzrilyzr_lang::String& script);
+    void onRegisterParam() override;
+    LuaNoteData* init(LuaNoteData * data, const Note& note) const override;
+};
+}  // namespace yzrilyzr_simplesynth

@@ -30,9 +30,9 @@ void buildProjectFromInstrument(CurrentProjectContext & ctx, u_sp<ClassRegister>
 	np->registerParams();
 	MenuRegister::MenuRegisterObject * menuObj=nullptr;
 	String clzName=np->getClassName();
-	System::out.println(clzName);
+	System::out->println(clzName);
 	if(clzName == "BaseObject"){
-		System::out.println();
+		System::out->println();
 	}
 	if(parType == ParamType::NoteSrc || parType == ParamType::SampleData){
 		for(auto & reg : allNoteProcessor.allRegObjects){
@@ -151,7 +151,8 @@ void importFromBankWindow(CurrentProjectContext & ctx){
 		ChannelConfig cfg;
 		cfg.sampleRate=mixer.getSampleRate();
 		ptr->init(cfg);
-		if(auto set=U_INSTANCE_OF_PTR(NonInterpolateAmpSet, ptr)){
+        ctx.finalProcessor = ptr;
+        if (auto set = U_INSTANCE_OF_PTR(NonInterpolateAmpSet, ptr)) {
 			ctx.finalProcessor=(*set).set[drumset];
 		}
 		if(ctx.finalProcessor){

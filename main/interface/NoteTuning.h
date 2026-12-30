@@ -1,39 +1,33 @@
 ﻿#pragma once
 #include "SimpleSynth.h"
 
-namespace yzrilyzr_simplesynth{
-	EBCLASS(NoteTuning){
-	private:
-	u_freq noteFrequencies[CHANNEL_MAX_NOTE_ID]={0};
-	protected:
-	u_freq baseFreq;//基频
-	public:
-	/**
-	 * 根据音符ID的返回音符频率
-	 */
-	u_freq getFrequencyByID(s_note_id id){
-		int idint=static_cast<int>(id);
-		if(id != idint || idint > 127 || idint < 0) return getFrequency(id);
-		return noteFrequencies[idint];
-	}
-	virtual u_freq getFrequency(s_note_id id)=0;
-	/**
-	 * 根据音符频率返回音符ID
-	 */
-	virtual s_note_id getIDByFrequency(u_freq frequency)=0;
-	void setBaseFreq(const u_freq freq){
-		baseFreq=freq;
-		generateNoteFrequencyTable();
-	}
-	u_freq getBaseFreq()const{
-		return baseFreq;
-	}
-	virtual void setBaseFreqByA(u_freq frequency)=0;
-	protected:
-	void generateNoteFrequencyTable(){
-		for(s_note_id_i i=0;i < CHANNEL_MAX_NOTE_ID;i++){
-			noteFrequencies[i]=getFrequency(i);
-		}
-	}
-	};
-}
+namespace yzrilyzr_simplesynth {
+/*
+* 律制系统
+* 非连续定义
+*/
+EBCLASS(NoteTuning) {
+   protected:
+    u_freq noteFrequencies[CHANNEL_MAX_NOTE_ID] = {0};
+    static constexpr int ID_A4 = 69;
+
+   public:
+    /**
+     * 根据音符ID的返回音符频率
+     */
+    inline u_freq getFrequencyByID(s_note_id id) const {
+        if (id >= CHANNEL_MAX_NOTE_ID || id < 0) return noteFrequencies[CHANNEL_MAX_NOTE_ID / 2];
+        return noteFrequencies[id];
+    }
+    /**
+     * 根据A4的频率设置基频
+     * e.g. A=440Hz, BaseFreq=8.175798915643707333
+     */
+    virtual void setMasterTuning(u_freq frequencyA4) = 0;
+    virtual u_sp<NoteTuning> newInstance() const = 0;
+
+   protected:
+    // 填充调律表
+    virtual void generateNoteFrequencyTable() = 0;
+};
+}  // namespace yzrilyzr_simplesynth

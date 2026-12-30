@@ -1,180 +1,181 @@
 ﻿#pragma once
-#include "SimpleSynth.h"
 #include <memory>
 
-namespace yzrilyzr_simplesynth{
-	class NoteProcessor;
-	class NoteTuning;
+#include "SimpleSynth.h"
 
-	namespace EventType{
-		static constexpr uint8_t const NOTE_ON=1;
-		static constexpr uint8_t const NOTE_OFF=2;
-		static constexpr uint8_t const NOTE_PRESSURE=3;
-		static constexpr uint8_t const NOTE_PITCH_BEND=4;
-		static constexpr uint8_t const CHANNEL_CONTROL=5;
-		static constexpr uint8_t const CHANNEL_PITCH_BEND=6;
-		static constexpr uint8_t const CHANNEL_PROGRAM_CHANGE=7;
-		static constexpr uint8_t const CHANNEL_PRESSURE=8;
-		static constexpr uint8_t const TUNING_CHANGE=9;
-		static constexpr uint8_t const DRUM_CHANNEL=10;
-	}
+namespace yzrilyzr_simplesynth {
+class NoteProcessor;
+class NoteTuning;
 
-	typedef u_sp<NoteProcessor> NoteProcPtr;
+namespace EventType {
+static constexpr uint8_t const NOTE_ON = 1;
+static constexpr uint8_t const NOTE_OFF = 2;
+static constexpr uint8_t const NOTE_PRESSURE = 3;
+static constexpr uint8_t const NOTE_PITCH_BEND = 4;
+static constexpr uint8_t const CHANNEL_CONTROL = 5;
+static constexpr uint8_t const CHANNEL_PITCH_BEND = 6;
+static constexpr uint8_t const CHANNEL_PROGRAM_CHANGE = 7;
+static constexpr uint8_t const CHANNEL_PRESSURE = 8;
+static constexpr uint8_t const TUNING_CHANGE = 9;
+static constexpr uint8_t const DRUM_CHANNEL = 10;
+}  // namespace EventType
 
-	EBCLASS(ChannelEvent){
-		public:
-		s_midichannel_id channelID=0;
-		yzrilyzr_lang::String groupName;
-		u_time startAtTime=0;
+typedef u_sp<NoteProcessor> NoteProcPtr;
 
-		ChannelEvent()=default;
-		virtual ~ChannelEvent()=default;
-		ChannelEvent(const ChannelEvent * other);
+EBCLASS(ChannelEvent) {
+   public:
+    s_midichannel_id channelID = 0;
+    yzrilyzr_lang::String groupName;
+    u_time startAtTime = 0;
 
-		virtual u_up<ChannelEvent>  clone()=0;
-		virtual uint8_t getType()=0;
-	};
+    ChannelEvent() = default;
+    virtual ~ChannelEvent() = default;
+    ChannelEvent(const ChannelEvent* other);
 
-	ECLASS(NoteOff, public ChannelEvent){
-		public:
-		s_note_id_i id;
-		s_note_vel velocity;
+    virtual u_up<ChannelEvent> clone() = 0;
+    virtual uint8_t getType() = 0;
+};
 
-		NoteOff(s_midichannel_id channelID, s_note_id_i id, s_note_vel vel);
-		NoteOff(s_note_id_i id, s_note_vel vel);
-		NoteOff(s_note_id_i id);
+ECLASS(NoteOff, public ChannelEvent) {
+   public:
+    s_note_id id;
+    s_note_vel velocity;
 
-		u_up<ChannelEvent>  clone() override;
-		uint8_t getType() override;
+    NoteOff(s_midichannel_id channelID, s_note_id id, s_note_vel vel);
+    NoteOff(s_note_id id, s_note_vel vel);
+    NoteOff(s_note_id id);
 
-		NoteOff(const NoteOff * clone);
-	};
+    u_up<ChannelEvent> clone() override;
+    uint8_t getType() override;
 
-	ECLASS(NoteOn, public ChannelEvent){
-		public:
-		s_note_id_i id;
-		s_note_vel velocity;
+    NoteOff(const NoteOff* clone);
+};
 
-		NoteOn(s_midichannel_id channelID, s_note_id_i id, s_note_vel velocity);
-		NoteOn(s_note_id_i id, s_note_vel velocity);
+ECLASS(NoteOn, public ChannelEvent) {
+   public:
+    s_note_id id;
+    s_note_vel velocity;
 
-		u_up<ChannelEvent>  clone() override;
-		uint8_t getType() override;
+    NoteOn(s_midichannel_id channelID, s_note_id id, s_note_vel velocity);
+    NoteOn(s_note_id id, s_note_vel velocity);
 
-		NoteOn(const NoteOn * clone);
-	};
+    u_up<ChannelEvent> clone() override;
+    uint8_t getType() override;
 
-	ECLASS(NotePressure, public ChannelEvent){
-		public:
-		s_note_id_i id;
-		s_note_vel velocity;
+    NoteOn(const NoteOn* clone);
+};
 
-		NotePressure(s_midichannel_id channelID, s_note_id_i id, s_note_vel velocity);
-		NotePressure(s_note_id_i id, s_note_vel velocity);
+ECLASS(NotePressure, public ChannelEvent) {
+   public:
+    s_note_id id;
+    s_note_vel velocity;
 
-		u_up<ChannelEvent>  clone() override;
-		uint8_t getType() override;
+    NotePressure(s_midichannel_id channelID, s_note_id id, s_note_vel velocity);
+    NotePressure(s_note_id id, s_note_vel velocity);
 
-		NotePressure(const NotePressure * clone);
-	};
+    u_up<ChannelEvent> clone() override;
+    uint8_t getType() override;
 
-	ECLASS(NotePitchBend, public ChannelEvent){
-		public:
-		s_note_id_i id;
-		s_note_id value;
+    NotePressure(const NotePressure* clone);
+};
 
-		NotePitchBend(s_midichannel_id channelID, s_note_id_i id, s_note_id value);
-		NotePitchBend(s_note_id_i id, s_note_id value);
+ECLASS(NotePitchBend, public ChannelEvent) {
+   public:
+    s_note_id id;
+    s_note_id value;
 
-		u_up<ChannelEvent>  clone() override;
-		uint8_t getType() override;
+    NotePitchBend(s_midichannel_id channelID, s_note_id id, s_note_id value);
+    NotePitchBend(s_note_id id, s_note_id value);
 
-		NotePitchBend(const NotePitchBend * clone);
-	};
+    u_up<ChannelEvent> clone() override;
+    uint8_t getType() override;
 
-	ECLASS(ChannelControl, public ChannelEvent){
-		public:
-		uint32_t control;
-		uint32_t value;
+    NotePitchBend(const NotePitchBend* clone);
+};
 
-		ChannelControl(s_midichannel_id channelID, uint32_t control, uint32_t value);
-		ChannelControl(uint32_t control, uint32_t value);
+ECLASS(ChannelControl, public ChannelEvent) {
+   public:
+    uint32_t control;
+    uint32_t value;
 
-		bool isMSB();
-		bool isLSB();
+    ChannelControl(s_midichannel_id channelID, uint32_t control, uint32_t value);
+    ChannelControl(uint32_t control, uint32_t value);
 
-		u_up<ChannelEvent>  clone() override;
-		uint8_t getType() override;
+    bool isMSB();
+    bool isLSB();
 
-		ChannelControl(const ChannelControl * clone);
-	};
+    u_up<ChannelEvent> clone() override;
+    uint8_t getType() override;
 
-	ECLASS(ChannelPitchBend, public ChannelEvent){
-		public:
-		u_normal_11_f value;
+    ChannelControl(const ChannelControl* clone);
+};
 
-		ChannelPitchBend(s_midichannel_id channelID, u_normal_11_f value);
-		ChannelPitchBend(u_normal_11_f value);
+ECLASS(ChannelPitchBend, public ChannelEvent) {
+   public:
+    u_normal_11_f value;
 
-		u_up<ChannelEvent>  clone() override;
-		uint8_t getType() override;
+    ChannelPitchBend(s_midichannel_id channelID, u_normal_11_f value);
+    ChannelPitchBend(u_normal_11_f value);
 
-		ChannelPitchBend(const ChannelPitchBend * clone);
-	};
+    u_up<ChannelEvent> clone() override;
+    uint8_t getType() override;
 
-	ECLASS(ProgramChange, public ChannelEvent){
-		public:
-		s_program_id id;
-		NoteProcPtr noteProcessor=nullptr;
+    ChannelPitchBend(const ChannelPitchBend* clone);
+};
 
-		ProgramChange();
-		ProgramChange(s_midichannel_id channelID, s_program_id value);
-		ProgramChange(s_program_id value);
-		ProgramChange(NoteProcPtr np);
-		ProgramChange(s_midichannel_id channelID, NoteProcPtr np);
+ECLASS(ProgramChange, public ChannelEvent) {
+   public:
+    s_program_id id;
+    NoteProcPtr noteProcessor = nullptr;
 
-		u_up<ChannelEvent>  clone() override;
-		uint8_t getType() override;
+    ProgramChange();
+    ProgramChange(s_midichannel_id channelID, s_program_id value);
+    ProgramChange(s_program_id value);
+    ProgramChange(NoteProcPtr np);
+    ProgramChange(s_midichannel_id channelID, NoteProcPtr np);
 
-		ProgramChange(const ProgramChange * clone);
-	};
+    u_up<ChannelEvent> clone() override;
+    uint8_t getType() override;
 
-	ECLASS(ChannelPressure, public ChannelEvent){
-		public:
-		s_note_vel value;
+    ProgramChange(const ProgramChange* clone);
+};
 
-		ChannelPressure(s_midichannel_id channelID, s_note_vel value);
-		ChannelPressure(s_note_vel value);
+ECLASS(ChannelPressure, public ChannelEvent) {
+   public:
+    s_note_vel value;
 
-		u_up<ChannelEvent>  clone() override;
-		uint8_t getType() override;
+    ChannelPressure(s_midichannel_id channelID, s_note_vel value);
+    ChannelPressure(s_note_vel value);
 
-		ChannelPressure(const ChannelPressure * clone);
-	};
+    u_up<ChannelEvent> clone() override;
+    uint8_t getType() override;
 
-	ECLASS(TuningChange, public ChannelEvent){
-		public:
-		u_sp<NoteTuning> value=nullptr;
-		TuningChange(u_sp<NoteTuning> value);
-		TuningChange(s_midichannel_id channelID, u_sp<NoteTuning> value);
+    ChannelPressure(const ChannelPressure* clone);
+};
 
-		u_up<ChannelEvent>  clone() override;
-		uint8_t getType() override;
+ECLASS(TuningChange, public ChannelEvent) {
+   public:
+    u_sp<NoteTuning> value = nullptr;
+    TuningChange(u_sp<NoteTuning> value);
+    TuningChange(s_midichannel_id channelID, u_sp<NoteTuning> value);
 
-		TuningChange(const TuningChange * clone);
-	};
+    u_up<ChannelEvent> clone() override;
+    uint8_t getType() override;
 
-	ECLASS(DrumChannel, public ChannelEvent){
-		public:
-		bool enable;
+    TuningChange(const TuningChange* clone);
+};
 
-		DrumChannel();
-		DrumChannel(s_midichannel_id channelID, bool enable);
-		DrumChannel(bool enable);
+ECLASS(DrumChannel, public ChannelEvent) {
+   public:
+    bool enable;
 
-		u_up<ChannelEvent>  clone() override;
-		uint8_t getType() override;
+    DrumChannel();
+    DrumChannel(s_midichannel_id channelID, bool enable);
+    DrumChannel(bool enable);
 
-		DrumChannel(const DrumChannel * clone);
-	};
-}
+    u_up<ChannelEvent> clone() override;
+    uint8_t getType() override;
+
+    DrumChannel(const DrumChannel* clone);
+};
+}  // namespace yzrilyzr_simplesynth

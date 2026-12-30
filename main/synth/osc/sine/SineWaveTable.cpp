@@ -1,31 +1,30 @@
 ﻿#include "SineWaveTable.h"
-#include "events/Note.h"
-#include "events/ChannelConfig.h"
-#include "interface/NoteTuning.h"
+
 #include "dsp/FastSin.h"
+#include "events/ChannelConfig.h"
+#include "events/Note.h"
+#include "interface/NoteTuning.h"
+
 using namespace yzrilyzr_array;
 using namespace yzrilyzr_dsp;
 using namespace yzrilyzr_lang;
-namespace yzrilyzr_simplesynth{
-	SineWaveTable::~SineWaveTable(){}
+using namespace yzrilyzr_simplesynth;
+SineWaveTable::~SineWaveTable() {}
 
-	SineWaveTable::SineWaveTable(double baseFreq, const DoubleArray & freqAndAmp){
-		this->aa=freqAndAmp;
-		this->baseFreq=baseFreq;
-	}
-	u_sample SineWaveTable::getAmp(const Note & note){
-		return a(note.phaseSynth * Math::TAU, note.cfg->tuning->getFrequencyByID(note.id)) * note.velocitySynth;
-	}
-	u_sample SineWaveTable::a(double x, u_freq notef){
-		u_sample y=0;
-		for(u_index i=0;i < aa.length;i+=2){
-			double f=aa[i];
-			double a=aa[i + 1];
-			f=f / baseFreq;
-			u_freq ff=f * notef;
-			if(ff > 20000) continue;
-			y+=a * fast_sin(x * f, ff);
-		}
-		return y;
-	}
+SineWaveTable::SineWaveTable(double baseFreq, const Array<SineWTArg>& freqAndAmp) {
+    this->aa = freqAndAmp;
+    this->baseFreq = baseFreq;
 }
+u_sample SineWaveTable::getAmp(const Note& note) const {
+    u_freq notef = note.cfg->tuning->getFrequencyByID(note.id);
+    u_sample y = 0;
+    for (auto& b : aa) {
+        u_freq fMul = b.freq / baseFreq;
+        u_freq ff = fMul * notef;
+        if (ff > 20000) continue;
+        u_phase x = b.initPhase + note.phaseSynth * fMul;
+        y += b.amp * fast_sin(x * Math::TAU, ff);
+    }
+    return y * note.velocitySynth;
+}
+NoteProcPtr SineWaveTable::clone() const { return mksp<SineWaveTable>(baseFreq, aa); }

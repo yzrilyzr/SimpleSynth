@@ -13,7 +13,7 @@ using namespace yzrilyzr_lang;
 json obj2json(ArrayList<ProjectObject *> & arr, NoteProcPtr finalProcessor){
 	json j=json::array();
 	for(const ProjectObject * obj : arr){
-		json & j1=obj->to_json();
+		json j1=obj->to_json();
 		if(finalProcessor == obj->paramRegPtr){
 			j1["finalProcessor"]=true;
 		}
@@ -67,6 +67,7 @@ void json2obj(json & j, ArrayList<ProjectObject *> & objects){
 				case ParamType::Gain:
 				case ParamType::Sub:
 				case ParamType::IntArray:
+				case ParamType::String:
 					break;
 				default:
 					uint64_t id=fromJSON.value(key, static_cast<uint64_t>(0));

@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------
-// Copyright(c) 2025 yzrilyzr.
+// Copyright(c) 2026 yzrilyzr.
 //------------------------------------------------------------------------
 
 #pragma once
@@ -50,9 +50,26 @@ namespace yzrilyzr_simplesynth_vst{
 		protected:
 		u_sp<yzrilyzr_simplesynth::IMixer> mixer;
 		s_midichannel_id chID=0;
+
+		// 参数缓存（用于保存/读取）
+		float paramSustain=0.f;
+		float paramProgram=0.f;
+		float paramExpression=1.f;
+		float paramVolume=0.707f;
+		float paramLimiter=0.f;
+		float paramPan=0.5f;
+		float paramChorus=0.f;
+		float paramReverb=0.f;
+		float paramPortamento=0.f;
+		float paramMod=0.f;
+		float paramPitchBend=0.5f;
+		float paramSoftPedal=0.f;
+		float paramSostenuto=0.f;
+		float paramPhaser=0.f;
+
 		void processParameter(Steinberg::Vst::ProcessData & data);
 		void processEvent(Steinberg::Vst::ProcessData & data);
 	};
 
-	//------------------------------------------------------------------------
+//------------------------------------------------------------------------
 } // namespace yzrilyzr_simplesynth_vst

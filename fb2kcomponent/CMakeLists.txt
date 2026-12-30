@@ -10,26 +10,6 @@ if(NOT EXISTS ${FB2K_SDK_PATH})
 endif()
 
 
-# 平台特定设置
-if(WIN32)
-    add_definitions(-DWIN32_LEAN_AND_MEAN -DNOMINMAX -D_WINDOWS -D_USRDLL)
-    
-    # 设置编译器选项
-    if(MSVC)
-        # 重要：统一使用动态运行时库（与 foobar2000 保持一致）
-        set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
-        
-        # 强制所有配置都使用 /MD（因为SDK是Release版本）
-        add_compile_options(/MD)
-        
-        #add_link_options(/DEBUG)
-        #add_compile_options(/Zi)
-        add_compile_options(/MP)
-        add_compile_definitions(_CRT_SECURE_NO_WARNINGS _SCL_SECURE_NO_WARNINGS)
-    endif()
-endif()
-
-
 # 源文件
 file(GLOB_RECURSE COMPONENT_SRC "*.h" "*.cpp")
 
@@ -57,6 +37,17 @@ add_library(${PROJECT_NAME} SHARED
     ${SIMPLESYNTH_SRC}
     ${COMPONENT_SRC}
 )
+
+# 平台特定设置
+if(WIN32)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE -DWIN32_LEAN_AND_MEAN -DNOMINMAX -D_WINDOWS -D_USRDLL)
+    
+    # 设置编译器选项
+    if(MSVC)
+        target_compile_options(${PROJECT_NAME} PRIVATE /MD)
+        target_compile_definitions(${PROJECT_NAME} PRIVATE _CRT_SECURE_NO_WARNINGS _SCL_SECURE_NO_WARNINGS)
+    endif()
+endif()
 
 set_target_properties(${PROJECT_NAME} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 

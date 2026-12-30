@@ -1,11 +1,11 @@
 //------------------------------------------------------------------------
-// Copyright(c) 2025 yzrilyzr.
+// Copyright(c) 2026 yzrilyzr.
 //------------------------------------------------------------------------
 
 #pragma once
 
 #include "pluginterfaces/base/fplatform.h"
-#ifdef _DEBUG
+#ifdef U_DEBUG
 	#define stringOriginalFilename	"SimpleSynth_Debug.vst3"
 	#if SMTG_PLATFORM_64
 		#define stringFileDescription	"SimpleSynth_Debug VST3 (64Bit)"
@@ -21,10 +21,10 @@
 	#endif
 #endif
 #define stringCompanyName		"yzrilyzr"
-#define stringLegalCopyright	"Copyright(c) 2024-2025 yzrilyzr."
+#define stringLegalCopyright	"Copyright(c) 2024-2026 yzrilyzr."
 #define stringLegalTrademarks	"VST is a trademark of Steinberg Media Technologies GmbH"
 
-#ifdef _DEBUG
+#ifdef U_DEBUG
 	#define FULL_VERSION_STR "0.0.0.1"
 #else
 	#define FULL_VERSION_STR "1.0.0.0"

@@ -35,6 +35,7 @@
 #include "notesrcrender/NoteSrcRender.h"
 #include "piano/PianoRender.h"
 #include "sample/SampleRender.h"
+#include "synth/source/LuaNoteProcessor.h"
 #include "synth/dsp/NoteDSP.h"
 #include "synth/dsp/PostProcessDSP.h"
 #include "synth/enveloper/AHDSREnvelop.h"
@@ -194,6 +195,10 @@ void registerAllNoteProcessor(Lang & lang, MenuRegister & reg){
 	reg.registerModule(lang, constc, constcsn, "NoteIDAmp", "register_module.notesrc.name.note_id_amp", [](){return mksp<_NoteIDAmp>();});
 	reg.registerModule(lang, constc, constcsn, "NoteVelAmp", "register_module.notesrc.name.note_vel_amp", [](){return mksp<_NoteVelAmp>();});
 	reg.registerModule(lang, constc, constcsn, "NoteFreqAmp", "register_module.notesrc.name.note_freq_amp", [](){return mksp<_NoteFreqAmp>();});
+	// 常量模块（Const）分类 - 补充 lang 参数和翻译键
+	String othersn=lang.get("register_module.category.notesrc.others");
+	String other="Others";
+	reg.registerModule(lang, other, othersn, "LuaNoteProcessor", "register_module.notesrc.name.lua_note_processor", [](){return mksp<LuaNoteProcessor>();});
 }
 
 void registerAllDSP(Lang & lang, MenuRegister & reg){

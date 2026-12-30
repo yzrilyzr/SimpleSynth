@@ -14,7 +14,7 @@ bool renderMatrix(u_sp<Matrix6x6Modulation> paramRegPtr, int type){
 	bool change=false;
 	const u_index MTX_SIZE=Matrix6x6Modulation::MATRIX_SIZE;
 	u_index cols=MTX_SIZE + 2;
-	ImGuiKnobFlags knobFlags=ImGuiKnobFlags_NoTitle | ImGuiKnobFlags_NoInput;
+	ImGuiKnobFlags knobFlags=ImGuiKnobFlags_NoTitle;
 	ImGuiKnobVariant knobvariant=ImGuiKnobVariant_Tick;
 
 	if(ImGui::BeginTable("Matrix", cols)){
@@ -34,29 +34,37 @@ bool renderMatrix(u_sp<Matrix6x6Modulation> paramRegPtr, int type){
 				} else if(col == cols - 1){
 					String lab=String("MatrixOut") + std::to_string(col) + std::to_string(row);
 					float fv=paramRegPtr->op[row].output;
-					if(ImGuiKnobs::Knob(lab.c_str(UTF8), &fv, -1.0f, 1.0f, 0.01f, "%.2f", knobvariant, 40, knobFlags)){
+					bool isColor=fv != 0;
+					if(isColor)ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.1f, 1.0f, 0.1f, 1));
+					if(ImGuiKnobs::Knob(lab.c_str(UTF8), &fv, -1.0f, 1.0f, 0.01f, "%.2f", knobvariant, 35, knobFlags)){
 						change=true;
 						paramRegPtr->op[row].output=fv;
 					}
+					if(isColor)ImGui::PopStyleColor();
 				} else{
 					if(type == 0){
 						u_sample(&matrix)[MTX_SIZE][MTX_SIZE]=paramRegPtr->fmMatrix;
 						float fv=matrix[opIndex][row];
+						bool isColor=fv != 0;
+						if(isColor)ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.1f, 1.0f, 0.1f, 1));
 						String lab=String("FMMatrix") + std::to_string(col) + std::to_string(row);
 						if(opIndex == row){
-							if(ImGuiKnobs::Knob(lab.c_str(UTF8), &fv, -1.0f, 1.0f, 0.01f, "%.2f", knobvariant, 40, knobFlags)){
+							if(ImGuiKnobs::Knob(lab.c_str(UTF8), &fv, -1.0f, 1.0f, 0.01f, "%.2f", knobvariant, 35, knobFlags)){
 								change=true;
 								matrix[opIndex][row]=fv;
 							}
 						} else{
-							if(ImGuiKnobs::Knob(lab.c_str(UTF8), &fv, -16.0f, 16.0f, 0.05f, "%.2f", knobvariant, 40, knobFlags)){
+							if(ImGuiKnobs::Knob(lab.c_str(UTF8), &fv, -16.0f, 16.0f, 0.05f, "%.2f", knobvariant, 35, knobFlags)){
 								change=true;
 								matrix[opIndex][row]=fv;
 							}
 						}
+						if(isColor)ImGui::PopStyleColor();
 					} else if(type == 1){
 						u_sample(&matrix)[MTX_SIZE][MTX_SIZE]=paramRegPtr->rmMatrix;
 						float fv=matrix[opIndex][row];
+						bool isColor=fv != 0;
+						if(isColor)ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.1f, 1.0f, 0.1f, 1));
 						String lab=String("RMMatrix") + std::to_string(col) + std::to_string(row);
 						if(opIndex == row){
 							if(ImGuiKnobs::Knob(lab.c_str(UTF8), &fv, -1.0f, 1.0f, 0.01f, "%.2f", knobvariant, 40, knobFlags)){
@@ -69,6 +77,7 @@ bool renderMatrix(u_sp<Matrix6x6Modulation> paramRegPtr, int type){
 								matrix[opIndex][row]=fv;
 							}
 						}
+						if(isColor)ImGui::PopStyleColor();
 					}
 				}
 			}
@@ -119,7 +128,7 @@ void Matrix6x6ModulationRenderFunc(CurrentProjectContext & ctx, ProjectObject & 
 	}
 	ImGui::EndChild();
 	bool change=false;
-	ImGui::BeginChild("TabBarContainer2", ImVec2(350, 320), false,
+	ImGui::BeginChild("TabBarContainer2", ImVec2(350, 500), false,
 					  ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
 	if(ImGui::BeginTabBar("MatrixTab", ImGuiTabBarFlags_None)){
 		if(ImGui::BeginTabItem(ctx.LANG.getc("module.matrix_6x6_modulation.fm"))){
